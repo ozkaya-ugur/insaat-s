@@ -14,7 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Poppins:wght@200;300;400;500;600;700&family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/michele-m/soria-font@master/soria.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=202611251200">
+    <link rel="stylesheet" href="style.css?v=202612101200">
 
     <style>
         /* ====================================================
@@ -1113,10 +1113,10 @@
     <div id="site-footer"></div>
 
     <!-- Scriptler -->
-    <script src="components/header.js?v=202611251200"></script>
-    <script src="components/footer.js?v=202611251200"></script>
+    <script src="components/header.js?v=202612101200"></script>
+    <script src="components/footer.js?v=202612101200"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="script.js?v=202611251200"></script>
+    <script src="script.js?v=202612101200"></script>
 
     <script>
     // ====================================================
@@ -1373,25 +1373,17 @@
         const tCity = dict['urban.select_city'] || 'İl Seçiniz';
         const tOther = dict['urban.other'] || 'Diğer';
 
-        // İl -> ilçe haritası, yalnızca kentsel dönüşüm projelerinden
+        // İl -> ilçe haritası: daima 5 bilinen ili başlat, üstüne API projeleri ekle
         const map = new Map();
+        Object.entries(KD_FALLBACK_DISTRICTS).forEach(([k, districts]) => {
+            map.set(k, new Set(districts));
+        });
         (kdProjects || []).forEach(p => {
             const key = String(p.cityKey || '').trim().toLowerCase();
             if (!key) return;
             if (!map.has(key)) map.set(key, new Set());
             const d = String(p.district || '').trim();
             if (d) map.get(key).add(d);
-        });
-
-        // Kentsel proje verisi yoksa bilinen illere düş
-        if (!map.size) {
-            Object.keys(KD_FALLBACK_DISTRICTS).forEach(k => map.set(k, new Set(KD_FALLBACK_DISTRICTS[k])));
-        }
-        // Projelerde ilçe girilmemiş olsa da ilin tüm ilçeleri seçilebilsin
-        map.forEach((set, key) => {
-            if (KD_FALLBACK_DISTRICTS[key]) {
-                KD_FALLBACK_DISTRICTS[key].forEach(d => set.add(d));
-            }
         });
 
         kdCityDistrictMap = map;
