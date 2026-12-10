@@ -96,6 +96,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // 4. İletişim/Footer/Projeler/Kentsel Dönüşüm çok dilli metinleri
+    $textSettingBases = [
+        'contact_banner_tag', 'contact_page_title', 'contact_form_title', 'contact_form_desc',
+        'footer_section_tag', 'footer_cta_btn_text', 'footer_cta_title', 'footer_cta_desc', 'footer_brand_desc', 'footer_copy_text', 'footer_tagline',
+        'projects_banner_tag', 'projects_banner_title',
+        'kd_law_tag', 'kd_law_title', 'kd_projects_tag', 'kd_projects_title',
+        'kd_compare_tag', 'kd_compare_title', 'kd_faq_tag', 'kd_faq_title', 'kd_form_tag', 'kd_form_title',
+    ];
+
+    foreach ($textSettingBases as $baseKey) {
+        // TR/default alan (suffix yok)
+        if (array_key_exists($baseKey, $_POST)) {
+            q('INSERT INTO site_settings (s_key,s_value) VALUES (?,?) ON DUPLICATE KEY UPDATE s_value=VALUES(s_value)', [$baseKey, trim((string)$_POST[$baseKey])]);
+        }
+
+        // Diğer diller (suffixli)
+        foreach ($activeLangs as $al) {
+            $langCode = (string)($al['code'] ?? '');
+            if ($langCode === '' || $langCode === 'tr') continue;
+            $langKey = "{$baseKey}_{$langCode}";
+            if (array_key_exists($langKey, $_POST)) {
+                q('INSERT INTO site_settings (s_key,s_value) VALUES (?,?) ON DUPLICATE KEY UPDATE s_value=VALUES(s_value)', [$langKey, trim((string)$_POST[$langKey])]);
+            }
+        }
+    }
+
+    // Tüm dillerde ortak footer CTA bağlantısı
+    if (array_key_exists('footer_cta_btn_link', $_POST)) {
+        q('INSERT INTO site_settings (s_key,s_value) VALUES (?,?) ON DUPLICATE KEY UPDATE s_value=VALUES(s_value)', ['footer_cta_btn_link', trim((string)$_POST['footer_cta_btn_link'])]);
+    }
+
     flash('Tüm site ve sayfa ayarları başarıyla kaydedildi.');
     redirect('settings.php');
 }
