@@ -1009,22 +1009,14 @@
                     <div class="kd-form-grid-3">
                         <div class="kd-input-box">
                             <label data-i18n="urban.city">İl *</label>
-                            <input type="text" id="kdCity" value="Sakarya" required>
+                            <select id="kdCity" required>
+                                <option value="" data-i18n-opt="urban.select_city">İl Seçiniz</option>
+                            </select>
                         </div>
                         <div class="kd-input-box">
                             <label data-i18n="urban.district">İlçe *</label>
-                            <select id="kdDistrict" required>
+                            <select id="kdDistrict" required disabled>
                                 <option value="" data-i18n-opt="urban.select_district">İlçe Seçiniz</option>
-                                <option value="Serdivan" selected data-i18n-opt="urban.district_serdivan">Serdivan</option>
-                                <option value="Adapazarı" data-i18n-opt="urban.district_adapazari">Adapazarı</option>
-                                <option value="Erenler" data-i18n-opt="urban.district_erenler">Erenler</option>
-                                <option value="Sapanca" data-i18n-opt="urban.district_sapanca">Sapanca</option>
-                                <option value="Arifiye" data-i18n-opt="urban.district_arifiye">Arifiye</option>
-                                <option value="Hendek" data-i18n-opt="urban.district_hendek">Hendek</option>
-                                <option value="Akyazı" data-i18n-opt="urban.district_akyazi">Akyazı</option>
-                                <option value="Karasu" data-i18n-opt="urban.district_karasu">Karasu</option>
-                                <option value="Kadıköy / İstanbul" data-i18n-opt="urban.district_kadikoy">Kadıköy (İstanbul)</option>
-                                <option value="Diğer" data-i18n-opt="urban.other">Diğer</option>
                             </select>
                         </div>
                         <div class="kd-input-box">
@@ -1313,6 +1305,108 @@
     }
 
     // 3. API'DEN KENTSEL DÖNÜŞÜM PROJELERİNİ ÇEKME
+    // ====================================================
+    // Başvuru Formu: İl / İlçe Bağımlı Seçim
+    // Yalnızca kentsel dönüşüm yapılan iller listelenir.
+    // ====================================================
+    const KD_CITY_LABELS = { 'tr-sk': 'Sakarya', 'tr-ib': 'İstanbul', 'tr-an': 'Ankara', 'tr-kc': 'Kocaeli', 'tr-gi': 'Giresun' };
+    const KD_FALLBACK_DISTRICTS = {
+        'tr-sk': ['Serdivan', 'Adapazarı', 'Erenler', 'Sapanca', 'Arifiye', 'Hendek', 'Akyazı', 'Karasu'],
+        'tr-ib': ['Kadıköy', 'Üsküdar', 'Ataşehir', 'Maltepe', 'Kartal', 'Pendik'],
+        'tr-an': ['Çankaya', 'Keçiören', 'Yenimahalle', 'Etimesgut'],
+        'tr-kc': ['İzmit', 'Gebze', 'Darıca', 'Çayırova'],
+        'tr-gi': ['Merkez', 'Bulancak', 'Espiye']
+    };
+    let kdCityDistrictMap = null;
+
+    function kdEsc(v) {
+        return String(v == null ? '' : v)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function kdDict() {
+        const lang = localStorage.getItem('selectedLang') || window.currentLang || 'tr';
+        return (window.UI_TRANSLATIONS && (window.UI_TRANSLATIONS[lang] || window.UI_TRANSLATIONS['tr'])) || {};
+    }
+
+    function kdCityLabel(key) {
+        return KD_CITY_LABELS[key] || key;
+    }
+
+    function fillKdDistricts() {
+        const citySel = document.getElementById('kdCity');
+        const distSel = document.getElementById('kdDistrict');
+        if (!citySel || !distSel) return;
+
+        const dict = kdDict();
+        const tDist = dict['urban.select_district'] || 'İlçe Seçiniz';
+        const tOther = dict['urban.other'] || 'Diğer';
+        const city = citySel.value;
+        const prev = distSel.value;
+
+        if (!city) {
+            distSel.innerHTML = `<option value="">${kdEsc(tDist)}</option>`;
+            distSel.disabled = true;
+            distSel.value = '';
+            return;
+        }
+
+        distSel.disabled = false;
+        let list = [];
+        if (city !== 'Diğer' && kdCityDistrictMap && kdCityDistrictMap.has(city)) {
+            list = Array.from(kdCityDistrictMap.get(city)).sort((a, b) => a.localeCompare(b, 'tr'));
+        }
+
+        distSel.innerHTML = `<option value="">${kdEsc(tDist)}</option>`
+            + list.map(d => `<option value="${kdEsc(d)}">${kdEsc(d)}</option>`).join('')
+            + `<option value="${kdEsc(tOther)}">${kdEsc(tOther)}</option>`;
+
+        if (prev && (list.includes(prev) || prev === tOther)) distSel.value = prev;
+    }
+
+    function buildKdLocationSelects(kdProjects) {
+        const citySel = document.getElementById('kdCity');
+        const distSel = document.getElementById('kdDistrict');
+        if (!citySel || !distSel) return;
+
+        const dict = kdDict();
+        const tCity = dict['urban.select_city'] || 'İl Seçiniz';
+        const tOther = dict['urban.other'] || 'Diğer';
+
+        // İl -> ilçe haritası, yalnızca kentsel dönüşüm projelerinden
+        const map = new Map();
+        (kdProjects || []).forEach(p => {
+            const key = String(p.cityKey || '').trim().toLowerCase();
+            if (!key) return;
+            if (!map.has(key)) map.set(key, new Set());
+            const d = String(p.district || '').trim();
+            if (d) map.get(key).add(d);
+        });
+
+        // Kentsel proje verisi yoksa bilinen illere düş
+        if (!map.size) {
+            Object.keys(KD_FALLBACK_DISTRICTS).forEach(k => map.set(k, new Set(KD_FALLBACK_DISTRICTS[k])));
+        }
+        // İlçesi girilmemiş iller için statik yedek
+        map.forEach((set, key) => {
+            if (!set.size && KD_FALLBACK_DISTRICTS[key]) {
+                KD_FALLBACK_DISTRICTS[key].forEach(d => set.add(d));
+            }
+        });
+
+        kdCityDistrictMap = map;
+
+        const prevCity = citySel.value;
+        const cities = Array.from(map.keys()).sort((a, b) => kdCityLabel(a).localeCompare(kdCityLabel(b), 'tr'));
+        citySel.innerHTML = `<option value="">${kdEsc(tCity)}</option>`
+            + cities.map(k => `<option value="${kdEsc(k)}">${kdEsc(kdCityLabel(k))}</option>`).join('')
+            + `<option value="${kdEsc(tOther)}">${kdEsc(tOther)}</option>`;
+
+        if (prevCity && (map.has(prevCity) || prevCity === tOther)) citySel.value = prevCity;
+
+        fillKdDistricts();
+    }
+
     async function fetchUrbanRenewalProjects() {
         const container = document.getElementById('kdProjectsContainer');
         if (!container) return;
@@ -1339,6 +1433,8 @@
             });
 
             // Yanlış fallback kaldırıldı: kentsel proje yoksa boş durum gösterilir.
+            buildKdLocationSelects(kdProjects);
+
             if (!kdProjects.length) {
                 container.innerHTML = `
                     <div class="empty-state urban-empty" role="status" aria-live="polite" style="grid-column:1/-1;text-align:center;padding:40px;">
@@ -1378,6 +1474,7 @@
             }).join('');
         } catch (e) {
             console.warn('Kentsel dönüşüm projeleri yüklenemedi:', e);
+            buildKdLocationSelects([]);
             container.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#888;">Projeler yüklenirken bir sorun oluştu.</p>';
         }
     }
@@ -1387,6 +1484,9 @@
         fetchUrbanRenewalData();
         fetchUrbanRenewalProjects();
         startAutoSlide();
+
+        // İl değişince ilçe listesini yenile
+        document.getElementById('kdCity')?.addEventListener('change', fillKdDistricts);
 
         // Slider Ok Butonları
         document.getElementById('kdPrevBtn')?.addEventListener('click', () => { prevSlide(); startAutoSlide(); });
@@ -1424,13 +1524,17 @@
                 const dict = (window.UI_TRANSLATIONS && (window.UI_TRANSLATIONS[lang] || window.UI_TRANSLATIONS['tr'])) || {};
                 submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${dict['urban.sending'] || 'BAŞVURUNUZ İLETİLİYOR...'}</span>`;
 
+                const citySelEl = document.getElementById("kdCity");
+                const cityRaw = citySelEl ? citySelEl.value : '';
+                const cityText = (cityRaw && cityRaw !== 'Diğer') ? (KD_CITY_LABELS[cityRaw] || cityRaw) : (cityRaw || '');
+
                 const payload = {
                     source: "kentsel_donusum",
                     fullName: document.getElementById("kdFullName").value.trim(),
                     phone: document.getElementById("kdPhone").value.trim(),
                     email: document.getElementById("kdEmail").value.trim(),
                     project: "Kentsel Dönüşüm - " + document.getElementById("kdDistrict").value + " / " + document.getElementById("kdNeighborhood").value,
-                    city: document.getElementById("kdCity").value.trim(),
+                    city: cityText.trim(),
                     district: document.getElementById("kdDistrict").value.trim(),
                     neighborhood: document.getElementById("kdNeighborhood").value.trim(),
                     adaParsel: document.getElementById("kdAdaParsel").value.trim(),
