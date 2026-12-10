@@ -297,10 +297,25 @@ try {
             }
         } catch (Throwable $e) {}
 
+        // Karşılaştırma Tablosu (Eski Yapı vs. BUYAPI) — admin panelden yönetilir
+        $compare = [];
+        try {
+            $cmpRows = q('SELECT * FROM urban_renewal_compare WHERE is_active=1 ORDER BY sort_order ASC, id ASC')->fetchAll();
+            foreach ($cmpRows as $c) {
+                $compare[] = [
+                    'id'      => (int)$c['id'],
+                    'feature' => pick($c, 'feature', $lang),
+                    'old'     => pick($c, 'old', $lang),
+                    'buyapi'  => pick($c, 'buyapi', $lang),
+                ];
+            }
+        } catch (Throwable $e) {}
+
         out([
             'slides'   => $slides,
             'settings' => $settings,
             'faqs'     => $faqs,
+            'compare'  => $compare,
         ]);
     }
 

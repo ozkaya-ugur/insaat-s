@@ -940,7 +940,7 @@
                         <th class="col-buyapi"><i class="fa-solid fa-building-circle-check" style="margin-right:6px"></i> BUYAPI Kentsel Dönüşüm</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="kdCompareBody">
                     <tr>
                         <td><strong>Statik & Deprem Dayanımı</strong></td>
                         <td class="col-old">Yetersiz demir donatı, düşük sınıflı el yapımı beton, korozyon riski.</td>
@@ -1255,6 +1255,20 @@
                 if (s.kd_benefit_3_desc) document.getElementById('kdBeneDesc3').textContent = s.kd_benefit_3_desc;
                 if (s.kd_benefit_4_title) document.getElementById('kdBeneTitle4').textContent = s.kd_benefit_4_title;
                 if (s.kd_benefit_4_desc) document.getElementById('kdBeneDesc4').textContent = s.kd_benefit_4_desc;
+            }
+
+            // B2. KARŞILAŞTIRMA TABLOSU (Eski Yapı vs. BUYAPI) — admin panelden yönetilir
+            const cmpBody = document.getElementById('kdCompareBody');
+            if (cmpBody && data.compare && Array.isArray(data.compare) && data.compare.length > 0) {
+                const esc = (v) => String(v == null ? '' : v)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                cmpBody.innerHTML = data.compare.map(row => `
+                    <tr>
+                        <td><strong>${esc(row.feature)}</strong></td>
+                        <td class="col-old">${esc(row.old)}</td>
+                        <td class="col-buyapi">${esc(row.buyapi)}</td>
+                    </tr>
+                `).join('');
             }
 
             // C. DİNAMİK SSS (FAQ) AKORDEONUNU OLUŞTUR

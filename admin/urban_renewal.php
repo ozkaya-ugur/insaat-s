@@ -102,6 +102,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('urban_renewal.php#faqs');
     }
 
+    // Karşılaştırma Satırı Ekle / Güncelle (Eski Yapı vs. BUYAPI)
+    if ($act === 'save_compare') {
+        $cmpId = (int)($_POST['compare_id'] ?? 0);
+        $sortOrder = (int)($_POST['sort_order'] ?? 0);
+        $isActive = isset($_POST['is_active']) ? 1 : 0;
+
+        $fTr = trim($_POST['feature_tr'] ?? '');
+        $oTr = trim($_POST['old_tr'] ?? '');
+        $bTr = trim($_POST['buyapi_tr'] ?? '');
+
+        if ($fTr === '' || $oTr === '' || $bTr === '') {
+            flash('Türkçe kriter, eski yapı ve BUYAPI metinleri zorunludur.', 'err');
+            redirect('urban_renewal.php#compare');
+        }
+
+        $fields = ['sort_order' => $sortOrder, 'is_active' => $isActive];
+        foreach ($activeLangs as $l) {
+            $code = $l['code'];
+            $fields["feature_{$code}"] = trim($_POST["feature_{$code}"] ?? '');
+            $fields["old_{$code}"]     = trim($_POST["old_{$code}"] ?? '');
+            $fields["buyapi_{$code}"]  = trim($_POST["buyapi_{$code}"] ?? '');
+        }
+
+        if ($cmpId > 0) {
+            $setParts = [];
+            $vals = [];
+            foreach ($fields as $col => $v) {
+                $setParts[] = "{$col} = ?";
+                $vals[] = $v;
+            }
+            $vals[] = $cmpId;
+            q('UPDATE urban_renewal_compare SET ' . implode(', ', $setParts) . ' WHERE id=?', $vals);
+            flash('Karşılaştırma satırı güncellendi.');
+        } else {
+            $cols = array_keys($fields);
+            $placeholders = implode(',', array_fill(0, count($cols), '?'));
+            q('INSERT INTO urban_renewal_compare (' . implode(',', $cols) . ') VALUES (' . $placeholders . ')', array_values($fields));
+            flash('Yeni karşılaştırma satırı eklendi.');
+        }
+        redirect('urban_renewal.php#compare');
+    }
+
+    // Karşılaştırma Satırı Sil
+    if ($act === 'del_compare') {
+        $id = (int)($_POST['id'] ?? 0);
+        q('DELETE FROM urban_renewal_compare WHERE id=?', [$id]);
+        flash('Karşılaştırma satırı silindi.');
+        redirect('urban_renewal.php#compare');
+    }
+
+    // Karşılaştırma Satırı Durum Değiştir
+    if ($act === 'toggle_compare') {
+        $id = (int)($_POST['id'] ?? 0);
+        q('UPDATE urban_renewal_compare SET is_active = IF(is_active=1,0,1) WHERE id=?', [$id]);
+        flash('Karşılaştırma satırı durumu güncellendi.');
+        redirect('urban_renewal.php#compare');
+    }
+
     // Sayfa Metinleri & Ayarlarını Kaydet (Hero, İstatistikler, Yasa, Avantajlar)
     if ($act === 'save_settings') {
         $fields = [
@@ -140,7 +198,16 @@ admin_header('Kentsel Dönüşüm Yönetimi', 'urban_renewal');
 
 $slides = q('SELECT * FROM urban_renewal_slides ORDER BY sort_order ASC, id ASC')->fetchAll();
 $faqs = q('SELECT * FROM urban_renewal_faqs ORDER BY sort_order ASC, id ASC')->fetchAll();
+$compareRows = [];
+try { $compareRows = q('SELECT * FROM urban_renewal_compare ORDER BY sort_order ASC, id ASC')->fetchAll(); } catch (Throwable $ex) {}
 $s = fn($k, $d = '') => e(setting($k, $d));
+
+// Düzenleme modunda olan karşılaştırma satırı var mı?
+$ecId = (int)($_GET['edit_compare'] ?? 0);
+$editCompare = null;
+if ($ecId > 0) {
+    foreach ($compareRows as $cr) { if ((int)$cr['id'] === $ecId) { $editCompare = $cr; break; } }
+}
 
 // Düzenleme modunda olan FAQ var mı?
 $editFaq = null;
@@ -377,6 +444,121 @@ if (!empty($_GET['edit_faq'])) {
     <button class="btn"><i class="fa-solid fa-floppy-disk"></i> Yasa & Avantaj Kartlarını Kaydet</button>
   </div>
 </form>
+
+<!-- 2b. KARŞILAŞTIRMA TABLOSU (ESKİ YAPI vs. BUYAPI) YÖNETİMİ -->
+<div class="card" id="compare">
+  <div class="row between" style="margin-bottom:16px">
+    <div>
+      <h2 style="margin:0"><i class="fa-solid fa-scale-balanced" style="color:var(--gold)"></i> Karşılaştırma Tablosu (Eski Yapı vs. BUYAPI) (<?= count($compareRows) ?>)</h2>
+      <span class="muted">Kentsel dönüşüm sayfasındaki "Eski Yapı vs. BUYAPI Kentsel Dönüşüm" tablosunun satırlarını ekleyin, düzenleyin ve sıralayın.</span>
+    </div>
+    <?php if ($editCompare): ?>
+      <a href="urban_renewal.php#compare" class="btn ghost sm"><i class="fa-solid fa-plus"></i> Yeni Satır Ekleme Moduna Dön</a>
+    <?php endif; ?>
+  </div>
+
+  <form method="post" style="background:rgba(255,255,255,0.02);padding:20px;border-radius:8px;border:1px solid var(--line);margin-bottom:24px">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save_compare">
+    <input type="hidden" name="compare_id" value="<?= (int)($editCompare['id'] ?? 0) ?>">
+
+    <div class="row between" style="margin-bottom:12px">
+      <strong style="color:var(--gold);font-size:1.05rem">
+        <?= $editCompare ? '<i class="fa-solid fa-pen-to-square"></i> Satırı Düzenle (#' . (int)$editCompare['id'] . ')' : '<i class="fa-solid fa-plus-circle"></i> Yeni Karşılaştırma Satırı Ekle' ?>
+      </strong>
+      <div class="row" style="gap:14px">
+        <div class="row" style="gap:6px">
+          <label style="margin:0;font-size:0.85rem">Sıra:</label>
+          <input type="number" name="sort_order" value="<?= (int)($editCompare['sort_order'] ?? (count($compareRows) + 1)) ?>" style="width:60px;padding:4px 8px">
+        </div>
+        <label class="row" style="gap:6px;margin:0;cursor:pointer;font-size:0.85rem">
+          <input type="checkbox" name="is_active" value="1" <?= (!isset($editCompare['is_active']) || $editCompare['is_active']) ? 'checked' : '' ?>>
+          <span>Aktif</span>
+        </label>
+      </div>
+    </div>
+
+    <?php echo lang_tabs('compare_edit_tabs', function($langCode, $isDefault) use ($editCompare) { ?>
+      <div class="field" style="margin-bottom:10px">
+        <label>Kriter / Özellik (<?= strtoupper($langCode) ?>) <?= $isDefault ? '<span class="req">*</span>' : '' ?></label>
+        <input type="text" name="feature_<?= $langCode ?>" value="<?= e($editCompare['feature_' . $langCode] ?? '') ?>" placeholder="ör. Statik & Deprem Dayanımı">
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <label>Eski & Riskli Bina Metni (<?= strtoupper($langCode) ?>) <?= $isDefault ? '<span class="req">*</span>' : '' ?></label>
+        <textarea name="old_<?= $langCode ?>" style="min-height:70px" placeholder="ör. Yetersiz demir donatı, düşük sınıflı beton..."><?= e($editCompare['old_' . $langCode] ?? '') ?></textarea>
+      </div>
+      <div class="field">
+        <label>BUYAPI Kentsel Dönüşüm Metni (<?= strtoupper($langCode) ?>) <?= $isDefault ? '<span class="req">*</span>' : '' ?></label>
+        <textarea name="buyapi_<?= $langCode ?>" style="min-height:70px" placeholder="ör. C35/40 hazır beton, radye temel..."><?= e($editCompare['buyapi_' . $langCode] ?? '') ?></textarea>
+      </div>
+    <?php }); ?>
+
+    <div class="row" style="margin-top:14px;gap:10px">
+      <button class="btn"><i class="fa-solid fa-check"></i> <?= $editCompare ? 'Değişiklikleri Kaydet' : 'Satırı Kaydet ve Ekle' ?></button>
+      <?php if ($editCompare): ?>
+        <a href="urban_renewal.php#compare" class="btn ghost">İptal</a>
+      <?php endif; ?>
+    </div>
+  </form>
+
+  <table class="table" style="width:100%">
+    <thead>
+      <tr>
+        <th style="width:60px">Sıra</th>
+        <th>Kriter & Metinler (TR)</th>
+        <th style="width:120px">Diğer Diller</th>
+        <th style="width:80px">Durum</th>
+        <th style="width:140px;text-align:right">İşlemler</th>
+      </tr>
+    </thead>
+    <tbody>
+      <?php if ($compareRows): ?>
+        <?php foreach ($compareRows as $cr): ?>
+          <tr>
+            <td><strong>#<?= (int)$cr['sort_order'] ?></strong></td>
+            <td>
+              <div style="font-weight:700;color:#fff;margin-bottom:4px"><?= e($cr['feature_tr']) ?></div>
+              <div class="muted" style="font-size:0.85rem">Eski: <?= e(mb_strimwidth((string)$cr['old_tr'], 0, 70, '...')) ?></div>
+              <div class="muted" style="font-size:0.85rem">BUYAPI: <?= e(mb_strimwidth((string)$cr['buyapi_tr'], 0, 70, '...')) ?></div>
+            </td>
+            <td>
+              <div class="row" style="gap:4px">
+                <?php foreach ($activeLangs as $al): if ($al['code'] === 'tr') continue; ?>
+                  <span class="badge <?= !empty($cr['feature_' . $al['code']]) ? 'green' : 'gray' ?>" title="<?= strtoupper($al['code']) ?>">
+                    <?= strtoupper($al['code']) ?>
+                  </span>
+                <?php endforeach; ?>
+              </div>
+            </td>
+            <td>
+              <form method="post" style="display:inline">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="toggle_compare">
+                <input type="hidden" name="id" value="<?= (int)$cr['id'] ?>">
+                <button type="submit" class="badge <?= $cr['is_active'] ? 'green' : 'gray' ?>" style="cursor:pointer;border:none">
+                  <?= $cr['is_active'] ? 'Aktif' : 'Pasif' ?>
+                </button>
+              </form>
+            </td>
+            <td style="text-align:right">
+              <a href="urban_renewal.php?edit_compare=<?= (int)$cr['id'] ?>#compare" class="btn sm ghost" title="Düzenle"><i class="fa-solid fa-pen"></i></a>
+              <form method="post" style="display:inline" data-confirm="Bu karşılaştırma satırını silmek istediğinize emin misiniz?">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="del_compare">
+                <input type="hidden" name="id" value="<?= (int)$cr['id'] ?>">
+                <button type="submit" class="btn sm danger" title="Sil"><i class="fa-solid fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      <?php else: ?>
+        <tr>
+          <td colspan="5" class="muted" style="text-align:center;padding:24px">Kayıtlı karşılaştırma satırı bulunmuyor. <code>sql/023_kd_compare.sql</code> dosyasını çalıştırarak varsayılan 5 satırı ekleyebilirsiniz.</td>
+        </tr>
+      <?php endif; ?>
+    </tbody>
+  </table>
+</div>
 
 <!-- 3. ALT KISIM: SIKÇA SORULAN SORULAR (SSS / FAQ) TAM YÖNETİMİ -->
 <div class="card" id="faqs">
