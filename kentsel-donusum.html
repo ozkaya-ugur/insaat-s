@@ -1311,11 +1311,11 @@
     // ====================================================
     const KD_CITY_LABELS = { 'tr-sk': 'Sakarya', 'tr-ib': 'İstanbul', 'tr-an': 'Ankara', 'tr-kc': 'Kocaeli', 'tr-gi': 'Giresun' };
     const KD_FALLBACK_DISTRICTS = {
-        'tr-sk': ['Serdivan', 'Adapazarı', 'Erenler', 'Sapanca', 'Arifiye', 'Hendek', 'Akyazı', 'Karasu'],
-        'tr-ib': ['Kadıköy', 'Üsküdar', 'Ataşehir', 'Maltepe', 'Kartal', 'Pendik'],
-        'tr-an': ['Çankaya', 'Keçiören', 'Yenimahalle', 'Etimesgut'],
-        'tr-kc': ['İzmit', 'Gebze', 'Darıca', 'Çayırova'],
-        'tr-gi': ['Merkez', 'Bulancak', 'Espiye']
+        'tr-sk': ['Adapazarı', 'Akyazı', 'Arifiye', 'Erenler', 'Ferizli', 'Geyve', 'Hendek', 'Karapürçek', 'Karasu', 'Kaynarca', 'Kocaali', 'Pamukova', 'Sapanca', 'Serdivan', 'Söğütlü', 'Taraklı'],
+        'tr-ib': ['Adalar', 'Arnavutköy', 'Ataşehir', 'Avcılar', 'Bağcılar', 'Bahçelievler', 'Bakırköy', 'Başakşehir', 'Bayrampaşa', 'Beşiktaş', 'Beykoz', 'Beylikdüzü', 'Beyoğlu', 'Büyükçekmece', 'Çatalca', 'Çekmeköy', 'Esenler', 'Esenyurt', 'Eyüpsultan', 'Fatih', 'Gaziosmanpaşa', 'Güngören', 'Kadıköy', 'Kağıthane', 'Kartal', 'Küçükçekmece', 'Maltepe', 'Pendik', 'Sancaktepe', 'Sarıyer', 'Silivri', 'Sultanbeyli', 'Sultangazi', 'Şile', 'Şişli', 'Tuzla', 'Ümraniye', 'Üsküdar', 'Zeytinburnu'],
+        'tr-an': ['Akyurt', 'Altındağ', 'Ayaş', 'Bala', 'Beypazarı', 'Çamlıdere', 'Çankaya', 'Çubuk', 'Elmadağ', 'Etimesgut', 'Evren', 'Gölbaşı', 'Güdül', 'Haymana', 'Kahramankazan', 'Kalecik', 'Keçiören', 'Kızılcahamam', 'Mamak', 'Nallıhan', 'Polatlı', 'Pursaklar', 'Sincan', 'Şereflikoçhisar', 'Yenimahalle'],
+        'tr-kc': ['Başiskele', 'Çayırova', 'Darıca', 'Derince', 'Dilovası', 'Gebze', 'Gölcük', 'İzmit', 'Kandıra', 'Karamürsel', 'Kartepe', 'Körfez'],
+        'tr-gi': ['Alucra', 'Bulancak', 'Çamoluk', 'Çanakçı', 'Dereli', 'Doğankent', 'Espiye', 'Eynesil', 'Görele', 'Güce', 'Keşap', 'Merkez', 'Piraziz', 'Şebinkarahisar', 'Tirebolu', 'Yağlıdere']
     };
     let kdCityDistrictMap = null;
 
@@ -1387,9 +1387,9 @@
         if (!map.size) {
             Object.keys(KD_FALLBACK_DISTRICTS).forEach(k => map.set(k, new Set(KD_FALLBACK_DISTRICTS[k])));
         }
-        // İlçesi girilmemiş iller için statik yedek
+        // Projelerde ilçe girilmemiş olsa da ilin tüm ilçeleri seçilebilsin
         map.forEach((set, key) => {
-            if (!set.size && KD_FALLBACK_DISTRICTS[key]) {
+            if (KD_FALLBACK_DISTRICTS[key]) {
                 KD_FALLBACK_DISTRICTS[key].forEach(d => set.add(d));
             }
         });

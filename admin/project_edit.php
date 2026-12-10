@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             !empty($_POST['is_featured']) ? 1 : 0, !empty($_POST['is_active']) ? 1 : 0, (int)$f('sort_order', '0'),
             $f('seo_title'), $f('seo_desc'), $f('seo_keywords'),
         ];
-        $cols = 'slug,title_tr,title_en,title_ar,title_de,subtitle_tr,slogan_tr,subtitle_en,slogan_en,subtitle_ar,slogan_ar,subtitle_de,description_tr,description_en,description_ar,description_de,cat,loc,city_key,district,features,type,status,is_new,is_urban_renewal,is_on_sale,cover_image,area,concept,delivery,catalog_file,street_view_code,google_map_code,is_featured,is_active,sort_order,seo_title,seo_desc,seo_keywords';
+        $cols = 'slug,title_tr,title_en,title_ar,title_de,subtitle_tr,slogan_tr,subtitle_en,slogan_en,subtitle_ar,slogan_ar,subtitle_de,description_tr,description_en,description_ar,description_de,cat,loc,city_key,district,features,type,status,is_new,is_urban_renewal,is_on_sale,is_for_rent,cover_image,area,concept,delivery,catalog_file,street_view_code,google_map_code,is_featured,is_active,sort_order,seo_title,seo_desc,seo_keywords';
         if ($p) {
             $set = implode(',', array_map(fn($c) => "$c=?", explode(',', $cols)));
             q("UPDATE projects SET $set WHERE id=?", [...$data, $id]);
