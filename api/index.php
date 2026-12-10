@@ -264,7 +264,7 @@ try {
         } catch (Throwable $e) {}
 
         $keys = [
-            'kd_hero_badge', 'kd_hero_title', 'kd_hero_desc',
+            'kd_hero_badge', 'kd_hero_badge_2', 'kd_hero_badge_3', 'kd_hero_title', 'kd_hero_desc',
             'kd_stat_1_num', 'kd_stat_1_lbl', 'kd_stat_2_num', 'kd_stat_2_lbl',
             'kd_stat_3_num', 'kd_stat_3_lbl', 'kd_stat_4_num', 'kd_stat_4_lbl',
             'kd_law_tag', 'kd_law_title', 'kd_law_info', 'kd_contact_phone', 'kd_contact_email',

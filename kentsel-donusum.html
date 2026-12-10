@@ -789,8 +789,8 @@
             <div class="kd-hero-content">
                 <div class="kd-hero-badges">
                     <span class="kd-hero-badge" id="kdHeroBadge"><i class="fa-solid fa-shield-halved"></i> 6306 SAYILI KANUN GÜVENCESİ</span>
-                    <span class="kd-hero-badge"><i class="fa-solid fa-scale-balanced"></i> %100 HUKUKİ GARANTİ</span>
-                    <span class="kd-hero-badge"><i class="fa-solid fa-gem"></i> A++ PRESTİJ MİMARİSİ</span>
+                    <span class="kd-hero-badge" id="kdHeroBadge2"><i class="fa-solid fa-scale-balanced"></i> %100 HUKUKİ GARANTİ</span>
+                    <span class="kd-hero-badge" id="kdHeroBadge3"><i class="fa-solid fa-gem"></i> A++ PRESTİJ MİMARİSİ</span>
                 </div>
                 <h1 class="kd-hero-title" id="kdHeroTitle">
                     Geleceğe Güvenle Bakan <br>
@@ -1219,7 +1219,15 @@
             // B. Sayfa Metinleri & İstatistikleri Güncelle
             if (data.settings) {
                 const s = data.settings;
-                if (s.kd_hero_badge) document.getElementById('kdHeroBadge').innerHTML = `<i class="fa-solid fa-shield-halved"></i> ${s.kd_hero_badge}`;
+                const kdBadge = (id, icon, val) => {
+                    const el = document.getElementById(id);
+                    if (!el || !val) return;
+                    const safe = String(val).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    el.innerHTML = `<i class="fa-solid fa-${icon}"></i> ${safe}`;
+                };
+                kdBadge('kdHeroBadge', 'shield-halved', s.kd_hero_badge);
+                kdBadge('kdHeroBadge2', 'scale-balanced', s.kd_hero_badge_2);
+                kdBadge('kdHeroBadge3', 'gem', s.kd_hero_badge_3);
                 if (s.kd_hero_title) document.getElementById('kdHeroTitle').innerHTML = s.kd_hero_title.replace(/\n/g, '<br>');
                 if (s.kd_hero_desc) document.getElementById('kdHeroDesc').textContent = s.kd_hero_desc;
 

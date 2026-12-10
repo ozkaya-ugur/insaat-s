@@ -163,7 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Sayfa Metinleri & Ayarlarını Kaydet (Hero, İstatistikler, Yasa, Avantajlar)
     if ($act === 'save_settings') {
         $fields = [
-            'kd_hero_badge', 'kd_hero_title', 'kd_hero_desc',
+            'kd_hero_badge', 'kd_hero_badge_2', 'kd_hero_badge_3', 'kd_hero_title', 'kd_hero_desc',
             'kd_stat_1_num', 'kd_stat_1_lbl', 'kd_stat_2_num', 'kd_stat_2_lbl',
             'kd_stat_3_num', 'kd_stat_3_lbl', 'kd_stat_4_num', 'kd_stat_4_lbl',
             'kd_law_title', 'kd_law_info', 'kd_contact_phone', 'kd_contact_email',
@@ -296,9 +296,20 @@ if (!empty($_GET['edit_faq'])) {
       <h2 style="margin:0"><i class="fa-solid fa-pen-fancy" style="color:var(--gold)"></i> Hero Metinleri & İstatistikler</h2>
     </div>
 
-    <div class="field">
-      <label>Üst Rozet Metni</label>
-      <input type="text" name="kd_hero_badge" value="<?= $s('kd_hero_badge', 'GÜVENLİ GELECEK & DEĞER KATAN MİMARİ') ?>">
+    <label style="margin-top:14px;color:var(--gold);font-weight:700">Hero Rozetleri (3 adet)</label>
+    <div class="grid g3">
+      <div class="field">
+        <label>1. Rozet Metni</label>
+        <input type="text" name="kd_hero_badge" value="<?= $s('kd_hero_badge', 'GÜVENLİ GELECEK & DEĞER KATAN MİMARİ') ?>">
+      </div>
+      <div class="field">
+        <label>2. Rozet Metni</label>
+        <input type="text" name="kd_hero_badge_2" value="<?= $s('kd_hero_badge_2', '%100 HUKUKİ GARANTİ') ?>">
+      </div>
+      <div class="field">
+        <label>3. Rozet Metni</label>
+        <input type="text" name="kd_hero_badge_3" value="<?= $s('kd_hero_badge_3', 'A++ PRESTİJ MİMARİSİ') ?>">
+      </div>
     </div>
 
     <div class="field">
